@@ -7,6 +7,7 @@ import {
 } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { getFirebaseAuth, getFirebaseDb } from "./firebase";
+import { getDefaultYear } from "./dates";
 import type { Settings } from "@/types";
 
 const googleProvider = new GoogleAuthProvider();
@@ -37,7 +38,7 @@ export async function isAdmin(email: string | null): Promise<boolean> {
   if (!snap.exists()) {
     // No settings at all — bootstrap: create settings with this user as admin
     await setDoc(settingsRef, {
-      activeYear: new Date().getFullYear(),
+      activeYear: getDefaultYear(),
       meetingDay: "Sunday",
       meetingDays: {},
       localCongregation: "",

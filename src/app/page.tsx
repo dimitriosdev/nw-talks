@@ -22,6 +22,7 @@ import {
   saveSpeaker,
 } from "@/lib/firestore";
 import { computeFreshness } from "@/lib/freshness";
+import { getDefaultYear } from "@/lib/dates";
 import { getTalkUnavailability } from "@/lib/talkRetirements";
 import type {
   ScheduleEntry,
@@ -83,9 +84,7 @@ function HomePage() {
   const [inlineNotes, setInlineNotes] = useState("");
 
   /* --- year navigation --- */
-  const [selectedYear, setSelectedYear] = useState<number>(
-    new Date().getFullYear(),
-  );
+  const [selectedYear, setSelectedYear] = useState<number>(getDefaultYear);
 
   /* --- add entry --- */
   const [showAddEntry, setShowAddEntry] = useState(false);
@@ -114,7 +113,6 @@ function HomePage() {
   const [scrollAfterSaveId, setScrollAfterSaveId] = useState<string | null>(
     null,
   );
-  const settingsInitializedRef = useRef(false);
 
   const requestedEditId = searchParams.get("edit");
   const requestedYearParam = searchParams.get("year");
@@ -147,14 +145,10 @@ function HomePage() {
       ]);
       setSettings(sett);
       setFreshTalks(computeFreshness(t, conf, sp));
-      if (sett && !settingsInitializedRef.current && !hasRequestedYear) {
-        setSelectedYear(sett.activeYear);
-        settingsInitializedRef.current = true;
-      }
     }
     setLoading(false);
     setLoading(false);
-  }, [selectedYear, isAdmin, authLoading, hasRequestedYear]);
+  }, [selectedYear, isAdmin, authLoading]);
 
   useEffect(() => {
     load();
@@ -167,7 +161,7 @@ function HomePage() {
   }, [hasRequestedYear, requestedYear, selectedYear]);
 
   const today = new Date().toISOString().slice(0, 10);
-  const currentYear = new Date().getFullYear();
+  const defaultYear = getDefaultYear();
 
   const sortedEntries = useMemo(
     () => [...entries].sort((a, b) => a.date.localeCompare(b.date)),
@@ -209,7 +203,8 @@ function HomePage() {
     return filtered.length > 0 ? Math.min(...filtered) : BASE_YEAR;
   }, [availableYears]);
 
-  const maxAllowedYear = (settings?.activeYear ?? currentYear) + 1;
+  const maxAllowedYear =
+    Math.max(settings?.activeYear ?? defaultYear, defaultYear) + 1;
 
   const yearOptions = useMemo(() => {
     const years: number[] = [];
@@ -690,7 +685,7 @@ function HomePage() {
             >
               {visibleYearOptions.map((year) => {
                 const isActive = year === selectedYear;
-                const isConfiguredActive = settings?.activeYear === year;
+                const isConfiguredActive = defaultYear === year;
                 return (
                   <button
                     key={year}

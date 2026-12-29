@@ -8,8 +8,9 @@ import { Card } from "@/components/ui/Card";
 import { Spinner } from "@/components/ui/Spinner";
 import { toast } from "@/components/ui/Toast";
 import { usePreferences } from "@/hooks/usePreferences";
+import { getDefaultYear } from "@/lib/dates";
 
-const currentYear = new Date().getFullYear();
+const currentYear = getDefaultYear();
 
 const defaults: Settings = {
   activeYear: currentYear,
@@ -123,7 +124,7 @@ export default function SettingsPage() {
     setSaving(true);
     await saveSettings({
       ...settings,
-      activeYear: new Date().getFullYear(),
+      activeYear: currentYear,
       meetingDays: settings.meetingDays ?? {},
     });
     toast("success", texts.settings.settingsSaved);

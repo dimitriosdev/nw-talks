@@ -5,7 +5,13 @@ import {
   format,
   getDay,
   addDays,
+  endOfWeek,
 } from "date-fns";
+
+/** Year of this week's Sunday, so the last days of December open the new year. */
+export function getDefaultYear(today: Date = new Date()): number {
+  return endOfWeek(today, { weekStartsOn: 1 }).getFullYear();
+}
 
 /**
  * Return every occurrence of a given weekday (Saturday = 6, Sunday = 0)
