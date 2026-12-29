@@ -5,7 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import {
@@ -67,26 +67,39 @@ const PreferencesContext = createContext<PreferencesState>({
   texts: getTranslations(DEFAULT_LANGUAGE),
 });
 
+const serverPreferences = {
+  language: DEFAULT_LANGUAGE,
+  theme: DEFAULT_THEME,
+};
+let snapshot: { language: Language; theme: ThemeMode } | null = null;
+const listeners = new Set<() => void>();
+
+const getSnapshot = () => (snapshot ??= getStoredPreferences());
+const getServerSnapshot = () => serverPreferences;
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function updatePreferences(patch: Partial<typeof serverPreferences>) {
+  snapshot = { ...getSnapshot(), ...patch };
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+  listeners.forEach((listener) => listener());
+}
+
+const setLanguage = (language: Language) => updatePreferences({ language });
+const setTheme = (theme: ThemeMode) => updatePreferences({ theme });
+
 export function PreferencesProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>(DEFAULT_LANGUAGE);
-  const [theme, setTheme] = useState<ThemeMode>(DEFAULT_THEME);
-  const [mounted, setMounted] = useState(false);
-
-  // Sync from localStorage after mount to prevent hydration mismatch
-  useEffect(() => {
-    const prefs = getStoredPreferences();
-    if (prefs.language !== language) setLanguage(prefs.language);
-    if (prefs.theme !== theme) setTheme(prefs.theme);
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!mounted) return;
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ language, theme }),
-    );
-  }, [language, theme, mounted]);
+  // Server snapshot is used during hydration to prevent a mismatch
+  const { language, theme } = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot,
+  );
 
   useEffect(() => {
     const root = document.documentElement;

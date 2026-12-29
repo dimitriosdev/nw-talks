@@ -8,7 +8,7 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { initializeApp } from "firebase/app";
-import { getFirestore, doc, setDoc, collection, writeBatch } from "firebase/firestore";
+import { getFirestore, doc, collection, writeBatch } from "firebase/firestore";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, "..");

@@ -12,7 +12,6 @@ import {
   getDocs,
   collection,
   doc,
-  setDoc,
   writeBatch,
   query,
   orderBy,

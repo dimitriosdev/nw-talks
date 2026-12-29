@@ -172,7 +172,7 @@ function buildSpeakerLookup(speakerDocs) {
   };
 }
 
-function getScheduleStatus(entry, speakerId, todayIso) {
+function getScheduleStatus(entry, speakerId) {
   const hasTalk = entry.talkId !== null;
   const hasSpeaker = Boolean(speakerId);
   const hasNotes = Boolean(entry.notes.trim());
@@ -319,7 +319,6 @@ async function seed() {
   const speakerDocs = makeSpeakerDocs(speakers);
   const lookup = buildSpeakerLookup(speakerDocs);
   const unresolvedSpeakers = new Set();
-  const todayIso = new Date().toISOString().slice(0, 10);
 
   const scheduleDocs = scheduleRows.map((entry) => {
     let speakerId = null;
@@ -337,7 +336,7 @@ async function seed() {
       talkId: entry.talkId,
       customTalkTitle: "",
       speakerId,
-      status: getScheduleStatus(entry, speakerId, todayIso),
+      status: getScheduleStatus(entry, speakerId),
       notes: entry.notes,
     };
   });

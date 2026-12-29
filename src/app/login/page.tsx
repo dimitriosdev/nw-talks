@@ -26,7 +26,7 @@ export default function LoginPage() {
 
   if (user) {
     // Already logged in — redirect
-    isAdmin(user.email).then((admin) => {
+    isAdmin(user.email).then(() => {
       router.replace("/");
     });
     return (
@@ -41,7 +41,7 @@ export default function LoginPage() {
     setError(null);
     try {
       const u = await signInWithGoogle();
-      const admin = await isAdmin(u.email);
+      await isAdmin(u.email);
       router.replace("/");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : texts.login.signInFailed);

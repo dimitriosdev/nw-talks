@@ -54,22 +54,27 @@ export default function SpeakersPage() {
   const addRef = useRef<HTMLInputElement>(null);
   const deepLinkHandledRef = useRef(false);
 
-  const load = useCallback(async () => {
+  const fetchData = useCallback(
+    () =>
+      Promise.all([getSpeakers(), getScheduleEntries(), getTalks()]).then(
+        ([sp, sch, talks]) => {
+          setSpeakers(sp);
+          setSchedule(sch);
+          setTalkMap(new Map(talks.map((t) => [t.id, t.title])));
+          setLoading(false);
+        },
+      ),
+    [],
+  );
+
+  const load = useCallback(() => {
     setLoading(true);
-    const [sp, sch, talks] = await Promise.all([
-      getSpeakers(),
-      getScheduleEntries(),
-      getTalks(),
-    ]);
-    setSpeakers(sp);
-    setSchedule(sch);
-    setTalkMap(new Map(talks.map((t) => [t.id, t.title])));
-    setLoading(false);
-  }, []);
+    return fetchData();
+  }, [fetchData]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    fetchData();
+  }, [fetchData]);
 
   const historyMap = useMemo(() => {
     const map = new Map<string, SpeakerHistory[]>();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { getSettings, saveSettings } from "@/lib/firestore";
 import type { Settings } from "@/types";
 import { Button } from "@/components/ui/Button";
@@ -31,6 +31,78 @@ function getDayForYear(
   return settings.meetingDays?.[String(year)] ?? settings.meetingDay;
 }
 
+function YearRow({
+  year,
+  day,
+  badge,
+  onChange,
+}: {
+  year: number;
+  day: "Saturday" | "Sunday";
+  badge?: string;
+  onChange: (year: number, day: "Saturday" | "Sunday") => void;
+}) {
+  const { texts } = usePreferences();
+  const isSunday = day === "Sunday";
+  const isActive = year === currentYear;
+
+  return (
+    <div
+      className={`flex items-center justify-between rounded-lg px-4 py-2.5 ${
+        isActive
+          ? "border-2 border-blue-500 bg-blue-50 dark:border-blue-400 dark:bg-blue-950"
+          : "border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800"
+      }`}
+    >
+      <div className="flex items-center gap-2">
+        <span className="text-sm font-semibold">{year}</span>
+        {isActive && (
+          <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+            {texts.settings.active}
+          </span>
+        )}
+        {badge && <span className="text-[10px] text-gray-400">{badge}</span>}
+      </div>
+      <div className="flex items-center gap-2">
+        <span
+          className={`text-xs font-medium ${
+            !isSunday
+              ? "text-blue-600 dark:text-blue-400"
+              : "text-gray-400 dark:text-gray-500"
+          }`}
+        >
+          {texts.settings.sat}
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isSunday}
+          aria-label={`${year} meeting day`}
+          onClick={() => onChange(year, isSunday ? "Saturday" : "Sunday")}
+          className={`relative inline-flex h-6 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
+            isSunday ? "bg-blue-600" : "bg-gray-300 dark:bg-gray-600"
+          }`}
+        >
+          <span
+            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition-transform ${
+              isSunday ? "translate-x-4" : "translate-x-0"
+            }`}
+          />
+        </button>
+        <span
+          className={`text-xs font-medium ${
+            isSunday
+              ? "text-blue-600 dark:text-blue-400"
+              : "text-gray-400 dark:text-gray-500"
+          }`}
+        >
+          {texts.settings.sun}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const { texts } = usePreferences();
   const [settings, setSettings] = useState<Settings>(defaults);
@@ -40,16 +112,12 @@ export default function SettingsPage() {
   const [showOtherYears, setShowOtherYears] = useState(false);
   const [showCongregationDetails, setShowCongregationDetails] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    const s = await getSettings();
-    if (s) setSettings(s);
-    setLoading(false);
-  }, []);
-
   useEffect(() => {
-    load();
-  }, [load]);
+    getSettings().then((s) => {
+      if (s) setSettings(s);
+      setLoading(false);
+    });
+  }, []);
 
   const handleSave = async () => {
     setSaving(true);
@@ -121,84 +189,13 @@ export default function SettingsPage() {
                 });
               };
 
-              const YearRow = ({
-                year,
-                badge,
-              }: {
-                year: number;
-                badge?: string;
-              }) => {
-                const day = getDayForYear(year, settings);
-                const isSunday = day === "Sunday";
-                const isActive = year === currentYear;
-                return (
-                  <div
-                    className={`flex items-center justify-between rounded-lg px-4 py-2.5 ${
-                      isActive
-                        ? "border-2 border-blue-500 bg-blue-50 dark:border-blue-400 dark:bg-blue-950"
-                        : "border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold">{year}</span>
-                      {isActive && (
-                        <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                          {texts.settings.active}
-                        </span>
-                      )}
-                      {badge && (
-                        <span className="text-[10px] text-gray-400">
-                          {badge}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`text-xs font-medium ${
-                          !isSunday
-                            ? "text-blue-600 dark:text-blue-400"
-                            : "text-gray-400 dark:text-gray-500"
-                        }`}
-                      >
-                        {texts.settings.sat}
-                      </span>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={isSunday}
-                        aria-label={`${year} meeting day`}
-                        onClick={() =>
-                          setDayForYear(year, isSunday ? "Saturday" : "Sunday")
-                        }
-                        className={`relative inline-flex h-6 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
-                          isSunday
-                            ? "bg-blue-600"
-                            : "bg-gray-300 dark:bg-gray-600"
-                        }`}
-                      >
-                        <span
-                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition-transform ${
-                            isSunday ? "translate-x-4" : "translate-x-0"
-                          }`}
-                        />
-                      </button>
-                      <span
-                        className={`text-xs font-medium ${
-                          isSunday
-                            ? "text-blue-600 dark:text-blue-400"
-                            : "text-gray-400 dark:text-gray-500"
-                        }`}
-                      >
-                        {texts.settings.sun}
-                      </span>
-                    </div>
-                  </div>
-                );
-              };
-
               return (
                 <div className="space-y-2">
-                  <YearRow year={currentYear} />
+                  <YearRow
+                    year={currentYear}
+                    day={getDayForYear(currentYear, settings)}
+                    onChange={setDayForYear}
+                  />
 
                   <div>
                     <button
@@ -226,6 +223,8 @@ export default function SettingsPage() {
                     {showOtherYears && (
                       <div className="mt-2 space-y-2">
                         <YearRow
+                          day={getDayForYear(nextYear, settings)}
+                          onChange={setDayForYear}
                           year={nextYear}
                           badge={texts.settings.nextYearBadge}
                         />

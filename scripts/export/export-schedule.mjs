@@ -48,10 +48,6 @@ function writeJson(outputDir, fileName, payload) {
   writeFileSync(filePath, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
 }
 
-function toYear(dateStr) {
-  return Number(String(dateStr).slice(0, 4));
-}
-
 async function run() {
   const yearArg = process.argv[2];
   if (!yearArg || !/^\d{4}$/.test(yearArg)) {

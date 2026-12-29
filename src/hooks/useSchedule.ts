@@ -1,17 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getScheduleEntries, getConfirmedEntries } from "@/lib/firestore";
+import { getScheduleEntries } from "@/lib/firestore";
 import { getTalks } from "@/lib/firestore";
 import { getSpeakers } from "@/lib/firestore";
 import { computeFreshness } from "@/lib/freshness";
-import type {
-  ScheduleEntry,
-  ScheduleEntryPopulated,
-  Speaker,
-  Talk,
-  TalkWithFreshness,
-} from "@/types";
+import type { ScheduleEntryPopulated, TalkWithFreshness } from "@/types";
 
 /** Fetch schedule entries for a year and join with speakers & talks. */
 export function useSchedule(year?: number) {
