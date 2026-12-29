@@ -4,7 +4,7 @@ import { useState, useMemo, useCallback, memo } from "react";
 import type { FreshnessLevel, TalkWithFreshness } from "@/types";
 import { usePreferences } from "@/hooks/usePreferences";
 import { formatText } from "@/lib/localization";
-import { format, parseISO } from "date-fns";
+import { format, parseISO, subDays } from "date-fns";
 import { el, enUS } from "date-fns/locale";
 
 interface TalkListProps {
@@ -40,7 +40,7 @@ export function TalkList({
   const [search, setSearch] = useState("");
   const getEffectiveLevel = useCallback(
     (talk: TalkWithFreshness): FreshnessLevel =>
-      talk.isRetired ? "red" : talk.freshnessLevel,
+      talk.unavailability ? "red" : talk.freshnessLevel,
     [],
   );
 
@@ -97,10 +97,10 @@ export function TalkList({
 
       // Freshness filter
       if (filter === "scheduled") {
-        if (!t.isScheduledForFuture || t.isRetired) return false;
+        if (!t.isScheduledForFuture || t.unavailability) return false;
       } else if (filter !== null) {
         if (effectiveLevel !== filter) return false;
-        if (!t.isRetired && t.isScheduledForFuture) return false;
+        if (!t.unavailability && t.isScheduledForFuture) return false;
       }
       // Text / number search
       if (!q) return true;
@@ -296,20 +296,26 @@ const TalkCard = memo(function TalkCard({
         locale: dateLocale,
       })
     : null;
-  const formattedRetirementDate = talk.retirementEffectiveDate
-    ? format(parseISO(talk.retirementEffectiveDate), "d MMM yyyy", {
-        locale: dateLocale,
-      })
+  const unavailabilityDescription = talk.unavailability
+    ? talk.unavailability.endDate
+      ? formatText(texts.talks.unavailableBetween, {
+          start: format(parseISO(talk.unavailability.effectiveDate), "d MMM yyyy", {
+            locale: dateLocale,
+          }),
+          end: format(subDays(parseISO(talk.unavailability.endDate), 1), "d MMM yyyy", {
+            locale: dateLocale,
+          }),
+        })
+      : formatText(texts.talks.unavailableFrom, {
+          date: format(parseISO(talk.unavailability.effectiveDate), "d MMM yyyy", {
+            locale: dateLocale,
+          }),
+        })
     : null;
   const nextScheduledPresenter = talk.nextScheduledSpeaker
     ? `${talk.nextScheduledSpeaker.firstName} ${talk.nextScheduledSpeaker.lastName} ${talk.nextScheduledSpeaker.congregation ? `(${talk.nextScheduledSpeaker.congregation})` : ""}`
     : null;
   const hasDetails = talk.isScheduledForFuture || count > 0;
-  const retiredDescription =
-    formattedRetirementDate !== null
-      ? formatText(texts.talks.retiredBlocked, { date: formattedRetirementDate })
-      : texts.talks.freshness.redDescription;
-
   // Override config for future scheduled talks
   const baseCfg: FreshnessDisplayConfig = {
     green: {
@@ -344,14 +350,14 @@ const TalkCard = memo(function TalkCard({
       title: "text-red-400 dark:text-red-500",
       sectionBorder: "border-red-200 dark:border-red-800/40",
     },
-  }[talk.isRetired ? "red" : talk.freshnessLevel];
+  }[talk.unavailability ? "red" : talk.freshnessLevel];
 
   // Override for future scheduled talks
-  const cfg: FreshnessDisplayConfig = talk.isRetired
+  const cfg: FreshnessDisplayConfig = talk.unavailability
     ? {
         label: texts.talks.retiredLabel,
         shortLabel: texts.talks.retiredShort,
-        description: retiredDescription,
+        description: unavailabilityDescription ?? texts.talks.notAvailable,
         bar: "bg-red-500",
         dot: "bg-red-500",
         badge: "bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400",
@@ -380,7 +386,7 @@ const TalkCard = memo(function TalkCard({
   return (
     <div
       className={`group relative overflow-hidden rounded-2xl border bg-white shadow-sm transition-all hover:shadow-md dark:bg-gray-900 ${
-        talk.isRetired ||
+        talk.unavailability ||
         talk.isScheduledForFuture ||
         talk.freshnessLevel === "red"
           ? "border-red-200/60 dark:border-red-800/40"
@@ -448,10 +454,8 @@ const TalkCard = memo(function TalkCard({
         {/* Footer: last presented + expand hint */}
         <div className="flex items-center justify-between text-[11px]">
           <span className="text-gray-400 dark:text-gray-500">
-            {talk.isRetired && formattedRetirementDate ? (
-              formatText(texts.talks.retiredAfter, {
-                date: formattedRetirementDate,
-              })
+            {unavailabilityDescription ? (
+              unavailabilityDescription
             ) : talk.isScheduledForFuture ? (
               texts.talks.notAvailable
             ) : count === 0 ? (

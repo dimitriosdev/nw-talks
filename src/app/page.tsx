@@ -22,6 +22,7 @@ import {
   saveSpeaker,
 } from "@/lib/firestore";
 import { computeFreshness } from "@/lib/freshness";
+import { getTalkUnavailability } from "@/lib/talkRetirements";
 import type {
   ScheduleEntry,
   ScheduleEntryPopulated,
@@ -29,7 +30,6 @@ import type {
   Talk,
   TalkWithFreshness,
   Settings,
-  ScheduleStatus,
 } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
@@ -80,7 +80,6 @@ function HomePage() {
   const [selectedTalkId, setSelectedTalkId] = useState<number | null>(null);
   const [customTalkTitle, setCustomTalkTitle] = useState("");
   const [showTalkDropdown, setShowTalkDropdown] = useState(false);
-  const [inlineConfirmed, setInlineConfirmed] = useState(false);
   const [inlineNotes, setInlineNotes] = useState("");
 
   /* --- year navigation --- */
@@ -367,7 +366,6 @@ function HomePage() {
         setCustomTalkTitle("");
       }
 
-      setInlineConfirmed(entry.status === "confirmed");
       setInlineNotes(entry.notes);
       setInlinePresentedViaZoom(entry.presentedViaZoom ?? false);
       setShowSpeakerDropdown(false);
@@ -456,24 +454,16 @@ function HomePage() {
     if (!selectedEntry) return;
     if (selectedTalkId) {
       const selTalk = freshTalks.find((t) => t.id === selectedTalkId);
-      if (
-        selTalk?.isRetired &&
-        selTalk.retirementEffectiveDate &&
-        selectedEntry.date >= selTalk.retirementEffectiveDate
-      ) {
+      if (getTalkUnavailability(selectedTalkId, selectedEntry.date)) {
         toast(
           "error",
-          formatText(texts.talks.retiredSaveError, {
-            id: selTalk.id,
-            date: format(parseISO(selTalk.retirementEffectiveDate), "d MMM yyyy", {
-              locale: dateLocale,
-            }),
+          formatText(texts.talks.restrictedSaveError, {
+            id: selectedTalkId,
           }),
         );
         return;
       }
-
-      if (!skipRedCheck && selTalk?.freshnessLevel === "red" && !selTalk.isRetired) {
+      if (!skipRedCheck && selTalk?.freshnessLevel === "red") {
         setPendingRedOverride({
           context: "inline",
           talkId: selTalk.id,
@@ -502,13 +492,11 @@ function HomePage() {
       );
     }
 
-    const status: ScheduleStatus = inlineConfirmed ? "confirmed" : "open";
     await updateScheduleEntry(inlineId, {
       speakerId,
       talkId: selectedTalkId,
       customTalkTitle:
         !selectedTalkId && customTalkTitle ? customTalkTitle : "",
-      status,
       notes: inlineNotes,
       presentedViaZoom: inlinePresentedViaZoom,
     });
@@ -914,8 +902,6 @@ function HomePage() {
                       onClearTalk={clearTalk}
                       onCommitCustomTalk={commitCustomTalk}
                       freshnessIcon={freshnessIcon}
-                      inlineConfirmed={inlineConfirmed}
-                      setInlineConfirmed={setInlineConfirmed}
                       inlinePresentedViaZoom={inlinePresentedViaZoom}
                       setInlinePresentedViaZoom={setInlinePresentedViaZoom}
                       inlineNotes={inlineNotes}

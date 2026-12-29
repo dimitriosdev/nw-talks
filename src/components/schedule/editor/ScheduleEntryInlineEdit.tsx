@@ -4,7 +4,7 @@ import { format, parseISO } from "date-fns";
 import type { Locale } from "date-fns";
 import type { Speaker, TalkWithFreshness, ScheduleEntry } from "@/types";
 import { usePreferences } from "@/hooks/usePreferences";
-import { formatText } from "@/lib/localization";
+import { getTalkUnavailability } from "@/lib/talkRetirements";
 
 export interface InlineEditFormProps {
   entry: ScheduleEntry;
@@ -57,8 +57,6 @@ export interface InlineEditFormProps {
   onClearTalk: () => void;
   onCommitCustomTalk: () => void;
   freshnessIcon: (level: string) => string;
-  inlineConfirmed: boolean;
-  setInlineConfirmed: (v: boolean) => void;
   inlinePresentedViaZoom: boolean;
   setInlinePresentedViaZoom: (v: boolean) => void;
   inlineNotes: string;
@@ -118,8 +116,6 @@ export function ScheduleEntryInlineEdit({
   onClearTalk,
   onCommitCustomTalk,
   freshnessIcon,
-  inlineConfirmed,
-  setInlineConfirmed,
   inlinePresentedViaZoom,
   setInlinePresentedViaZoom,
   inlineNotes,
@@ -128,29 +124,8 @@ export function ScheduleEntryInlineEdit({
   physicalLabel,
 }: InlineEditFormProps) {
   const { texts } = usePreferences();
-  const getRetirementLabel = (talk: TalkWithFreshness) => {
-    if (!talk.retirementEffectiveDate) {
-      return null;
-    }
-
-    return formatText(texts.talks.retiredAfter, {
-      date: format(parseISO(talk.retirementEffectiveDate), "d MMM yyyy", {
-        locale: dateLocale,
-      }),
-    });
-  };
-
-  const getRetirementBlockedLabel = (talk: TalkWithFreshness) => {
-    if (!talk.retirementEffectiveDate || entry.date < talk.retirementEffectiveDate) {
-      return null;
-    }
-
-    return formatText(texts.talks.retiredBlocked, {
-      date: format(parseISO(talk.retirementEffectiveDate), "d MMM yyyy", {
-        locale: dateLocale,
-      }),
-    });
-  };
+  const isUnavailable = (talk: TalkWithFreshness) =>
+    getTalkUnavailability(talk.id, entry.date) !== null;
 
   return (
     <div className="rounded-xl border-2 border-blue-400 bg-blue-50/40 px-4 py-3 dark:border-blue-500 dark:bg-blue-950/30">
@@ -492,9 +467,7 @@ export function ScheduleEntryInlineEdit({
                 className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900"
               >
                 {talkSuggestions.map((t) => {
-                  const retirementLabel = getRetirementLabel(t);
-                  const retirementBlockedLabel = getRetirementBlockedLabel(t);
-                  const isDisabled = retirementBlockedLabel !== null;
+                  const isDisabled = isUnavailable(t);
 
                   return (
                     <button
@@ -514,22 +487,17 @@ export function ScheduleEntryInlineEdit({
                     >
                       <span className="min-w-0">
                         <span className="mr-1.5">
-                          {freshnessIcon(t.freshnessLevel)}
+                          {freshnessIcon(isDisabled ? "red" : t.freshnessLevel)}
                         </span>
                         <span className="font-medium text-gray-500">#{t.id}</span>{" "}
                         — {t.title}
-                        {retirementLabel && (
-                          <span className="mt-1 block text-xs text-red-500 dark:text-red-400">
-                            {retirementLabel}
-                          </span>
-                        )}
-                        {retirementBlockedLabel && (
+                        {isDisabled && (
                           <span className="mt-1 block text-xs font-medium text-red-600 dark:text-red-300">
-                            {retirementBlockedLabel}
+                            {texts.talks.restrictedBlocked}
                           </span>
                         )}
                       </span>
-                      {t.isRetired && (
+                      {isDisabled && (
                         <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-700 dark:bg-red-900/40 dark:text-red-300">
                           {texts.talks.retiredShort}
                         </span>
@@ -576,17 +544,11 @@ export function ScheduleEntryInlineEdit({
               <p className="text-xs text-emerald-600 dark:text-emerald-400">
                 Επιλέχθηκε κανονική ομιλία
               </p>
-              {selectedTalk?.isRetired && getRetirementLabel(selectedTalk) && (
-                <p className="text-xs text-red-500 dark:text-red-400">
-                  {getRetirementLabel(selectedTalk)}
-                </p>
-              )}
-              {selectedTalk?.isRetired &&
-                getRetirementBlockedLabel(selectedTalk) && (
+              {selectedTalk && isUnavailable(selectedTalk) && (
                   <p className="text-xs font-medium text-red-600 dark:text-red-300">
-                    {getRetirementBlockedLabel(selectedTalk)}
+                    {texts.talks.restrictedBlocked}
                   </p>
-                )}
+              )}
             </div>
           )}
           {!selectedTalkId && customTalkTitle && (
@@ -612,25 +574,6 @@ export function ScheduleEntryInlineEdit({
             className={`text-sm font-medium ${inlinePresentedViaZoom ? "text-blue-600 dark:text-blue-400" : "text-emerald-500"}`}
           >
             {inlinePresentedViaZoom ? zoomLabel : physicalLabel}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={inlineConfirmed}
-            onClick={() => setInlineConfirmed(!inlineConfirmed)}
-            className={`relative inline-flex h-6 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${inlineConfirmed ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600"}`}
-          >
-            <span
-              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition-transform ${inlineConfirmed ? "translate-x-4" : "translate-x-0"}`}
-            />
-          </button>
-          <span
-            className={`text-sm font-medium ${inlineConfirmed ? "text-emerald-600 dark:text-emerald-400" : "text-gray-400"}`}
-          >
-            {inlineConfirmed ? "✓ Επιβεβαιωμένο" : "Δεν έχει επιβεβαιωθεί"}
           </span>
         </div>
 

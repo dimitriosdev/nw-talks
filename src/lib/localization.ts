@@ -69,7 +69,23 @@ export const translations = {
         "Μη διαθέσιμες - δεν μπορούν να ανατεθούν από την ημερομηνία ισχύος",
       scheduledGuide: "Προγραμματισμένη για το μέλλον - μη διαθέσιμη",
       searchPlaceholder: "Αναζήτηση με τίτλο ή αριθμό...",
-      announcementLabel: "Ανακοίνωση",
+      announcementLabel: "Ανακοινώσεις",
+      announcementDate: "Δεκέμβριος 2026",
+      showAnnouncements: "Εμφάνιση ανακοινώσεων",
+      hideAnnouncements: "Απόκρυψη ανακοινώσεων",
+      restrictedTalkAnnouncementTitle:
+        "Η ομιλία Αρ. 108 δεν πρέπει να εκφωνείται",
+      restrictedTalkAnnouncementBody:
+        "Δεν πρέπει να εκφωνείται μεταξύ των μηνών Ιανουαρίου και Σεπτεμβρίου του 2027.",
+      revisedTalksAnnouncementTitle:
+        "Αναθεωρήθηκαν τα σχέδια των δημόσιων ομιλιών",
+      revisedTalksAnnouncementBody:
+        "Αρ. 57, 122, 123 και 130. Οι δημόσιοι ομιλητές πρέπει να βεβαιωθούν ότι χρησιμοποιούν την τελευταία έκδοση των σχεδίων.",
+      februaryRevisedTalksAnnouncementTitle:
+        "Πρόσφατα αναθεωρήθηκαν τα σχέδια των δημόσιων ομιλιών",
+      februaryRevisedTalksAnnouncementBody:
+        "Αρ. 47, 112 και 131 και μπορούν να χρησιμοποιούνται και πάλι. Αναθεωρήθηκε επίσης το σχέδιο δημόσιας ομιλίας Αρ. 63. Οι δημόσιοι ομιλητές πρέπει να βεβαιωθούν ότι χρησιμοποιούν την τελευταία έκδοση των σχεδίων.",
+      februaryAnnouncementDate: "Φεβρουάριος 2026",
       filteredBy: "φιλτραρισμένο κατά",
       matching: "ταιριάζει με",
       talk: "ομιλία",
@@ -82,6 +98,12 @@ export const translations = {
       retiredBlocked: "Δεν μπορεί να ανατεθεί από {date} και μετά",
       retiredSaveError:
         "Η ομιλία #{id} έχει καταργηθεί και δεν μπορεί να ανατεθεί από {date} και μετά.",
+      restrictedBlocked:
+        "Δεν μπορεί να ανατεθεί κατά τη διάρκεια της περιορισμένης περιόδου",
+      restrictedSaveError:
+        "Η ομιλία #{id} δεν είναι διαθέσιμη για την επιλεγμένη ημερομηνία.",
+      unavailableFrom: "Μη διαθέσιμη από {date} μέχρι νεότερης ανακοίνωσης",
+      unavailableBetween: "Μη διαθέσιμη από {start} έως {end}",
       neverPresented: "Δεν έχει παρουσιαστεί",
       lastPresented: "Τελευταία:",
       monthsAgo: "μήνες πριν",
@@ -218,7 +240,23 @@ export const translations = {
       redGuide: "Unavailable - cannot be assigned from the effective date",
       scheduledGuide: "Scheduled for future - not available",
       searchPlaceholder: "Search by title or number...",
-      announcementLabel: "Announcement",
+      announcementLabel: "Announcements",
+      announcementDate: "December 2026",
+      showAnnouncements: "Show announcements",
+      hideAnnouncements: "Hide announcements",
+      restrictedTalkAnnouncementTitle:
+        "Public Talk No. 108 must not be presented",
+      restrictedTalkAnnouncementBody:
+        "It must not be presented between January and September 2027.",
+      revisedTalksAnnouncementTitle:
+        "The outlines for the following public talks have been revised",
+      revisedTalksAnnouncementBody:
+        "Nos. 57, 122, 123, and 130. Public speakers should ensure they use the latest edition of the outlines.",
+      februaryRevisedTalksAnnouncementTitle:
+        "Public talk outlines were recently revised",
+      februaryRevisedTalksAnnouncementBody:
+        "Nos. 47, 112, and 131 have been revised and may be used again. Public Talk No. 63 has also been revised. Public speakers should ensure they use the latest edition of the outlines.",
+      februaryAnnouncementDate: "February 2026",
       filteredBy: "filtered by",
       matching: "matching",
       talk: "talk",
@@ -231,6 +269,12 @@ export const translations = {
       retiredBlocked: "Cannot be assigned on or after {date}",
       retiredSaveError:
         "Talk #{id} has been retired and cannot be assigned on or after {date}.",
+      restrictedBlocked:
+        "Cannot be assigned during the restricted period",
+      restrictedSaveError:
+        "Talk #{id} is unavailable on the selected date.",
+      unavailableFrom: "Unavailable from {date} until further notice",
+      unavailableBetween: "Unavailable from {start} through {end}",
       neverPresented: "Never presented",
       lastPresented: "Last:",
       monthsAgo: "mo ago",

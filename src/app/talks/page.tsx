@@ -12,7 +12,7 @@ import {
   getScheduleEntries,
   getSpeakers,
 } from "@/lib/firestore";
-import { TALK_RETIREMENT_NOTICES } from "@/lib/talkRetirements";
+import { TALK_AVAILABILITY_NOTICES } from "@/lib/talkRetirements";
 import { computeFreshness } from "@/lib/freshness";
 import type { Talk, TalkWithFreshness, FreshnessLevel } from "@/types";
 import { Spinner } from "@/components/ui/Spinner";
@@ -46,6 +46,7 @@ export default function TalksPage() {
   const [freshTalks, setFreshTalks] = useState<TalkWithFreshness[]>([]);
   const [filter, setFilter] = useState<TalkFilter>(null);
   const [showGuide, setShowGuide] = useState(false);
+  const [showAnnouncements, setShowAnnouncements] = useState(false);
 
   /* ---- load ---- */
   const load = useCallback(async () => {
@@ -217,18 +218,18 @@ export default function TalksPage() {
   /* ---- public: derived data ---- */
   const regularTalks = freshTalks.filter((t) => t.id < 900 || t.id > 999);
   const greenCount = regularTalks.filter(
-    (t) => t.freshnessLevel === "green" && !t.isScheduledForFuture,
+    (t) => t.freshnessLevel === "green" && !t.isScheduledForFuture && !t.unavailability,
   ).length;
   const orangeCount = regularTalks.filter(
-    (t) => t.freshnessLevel === "orange" && !t.isScheduledForFuture,
+    (t) => t.freshnessLevel === "orange" && !t.isScheduledForFuture && !t.unavailability,
   ).length;
   const redCount = regularTalks.filter(
     (t) =>
-      (t.isRetired || t.freshnessLevel === "red") &&
-      (!t.isScheduledForFuture || t.isRetired),
+      (t.unavailability || t.freshnessLevel === "red") &&
+      (!t.isScheduledForFuture || t.unavailability),
   ).length;
   const scheduledCount = regularTalks.filter(
-    (t) => t.isScheduledForFuture && !t.isRetired,
+    (t) => t.isScheduledForFuture && !t.unavailability,
   ).length;
   const activeFilterLabel =
     filter === "green"
@@ -240,6 +241,41 @@ export default function TalksPage() {
           : filter === "scheduled"
             ? texts.talks.scheduledLabel
             : texts.talks.allTalks;
+
+  const announcements = [
+    ...TALK_AVAILABILITY_NOTICES.map((notice) => ({
+      id: notice.id,
+      dateISO: notice.announcementDate,
+      dateLabel: format(parseISO(notice.announcementDate), "MMMM yyyy", {
+        locale: dateLocale,
+      }),
+      title: notice.showTalkIds
+        ? `${notice.summary[language]} ${format(
+            parseISO(notice.effectiveDate),
+            "d MMMM yyyy",
+            { locale: dateLocale },
+          )}:`
+        : notice.summary[language],
+      body: notice.showTalkIds ? notice.talkIds.join(", ") : "",
+      tone: notice.status === "unavailable" ? "red" as const : "green" as const,
+    })),
+    {
+      id: "revised-public-talks-december-2026",
+      dateISO: "2026-12-01",
+      dateLabel: texts.talks.announcementDate,
+      title: texts.talks.revisedTalksAnnouncementTitle,
+      body: texts.talks.revisedTalksAnnouncementBody,
+      tone: "green" as const,
+    },
+    {
+      id: "revised-public-talks-february-2026",
+      dateISO: "2026-02-01",
+      dateLabel: texts.talks.februaryAnnouncementDate,
+      title: texts.talks.februaryRevisedTalksAnnouncementTitle,
+      body: texts.talks.februaryRevisedTalksAnnouncementBody,
+      tone: "green" as const,
+    },
+  ].sort((a, b) => b.dateISO.localeCompare(a.dateISO));
 
   /* ---- public: pill button ---- */
   const pillBtn = (
@@ -410,38 +446,71 @@ export default function TalksPage() {
         )}
       </div>
 
-      {TALK_RETIREMENT_NOTICES.length > 0 && (
-        <div className="rounded-2xl border border-red-200 bg-red-50/80 p-4 shadow-sm dark:border-red-900/40 dark:bg-red-950/20">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-red-700 dark:bg-red-900/40 dark:text-red-300">
-              {texts.talks.announcementLabel}
-            </span>
-          </div>
-          <div className="mt-3 space-y-3 text-sm text-red-900 dark:text-red-100">
-            {TALK_RETIREMENT_NOTICES.map((notice) => {
-              const formattedDate = format(
-                parseISO(notice.effectiveDate),
-                "d MMMM yyyy",
-                { locale: dateLocale },
-              );
+      <div className="rounded-2xl border border-amber-200 bg-amber-50/80 shadow-sm dark:border-amber-900/40 dark:bg-amber-950/20">
+        <button
+          type="button"
+          onClick={() => setShowAnnouncements((value) => !value)}
+          className="flex w-full items-center justify-between gap-3 p-4 text-left"
+          aria-expanded={showAnnouncements}
+          aria-controls="talk-announcements"
+        >
+          <span className="text-sm font-semibold text-amber-800 dark:text-amber-200">
+            {texts.talks.announcementLabel}
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-amber-800 dark:text-amber-200">
+            {showAnnouncements
+              ? texts.talks.hideAnnouncements
+              : texts.talks.showAnnouncements}
+            <svg
+              className={`h-4 w-4 transition-transform ${showAnnouncements ? "rotate-180" : ""}`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+              aria-hidden="true"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </span>
+        </button>
 
-              return (
-                <div
-                  key={notice.id}
-                  className="rounded-xl border border-red-200/80 bg-white/70 p-3 dark:border-red-900/30 dark:bg-red-950/10"
-                >
-                  <p className="font-medium">
-                    {notice.summary[language]} {formattedDate}:
-                  </p>
-                  <p className="mt-2 break-words font-mono text-xs sm:text-sm">
-                    {notice.talkIds.join(", ")}
-                  </p>
+        {showAnnouncements && (
+          <div
+            id="talk-announcements"
+            className="space-y-2 border-t border-amber-200/80 p-3 text-sm dark:border-amber-900/30"
+          >
+            {announcements.map((announcement) => (
+              <article
+                key={announcement.id}
+                className={`rounded-xl border ${
+                  announcement.tone === "red"
+                    ? "border-red-200/90 bg-white/90 text-red-950 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-100"
+                    : "border-emerald-200/90 bg-white/90 text-emerald-950 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-100"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3 px-3 py-2.5">
+                  <div className="min-w-0 space-y-1 text-sm leading-5">
+                    <p className="font-medium">{announcement.title}</p>
+                    {announcement.body && (
+                      <p className="break-words">{announcement.body}</p>
+                    )}
+                  </div>
+                  <time
+                    dateTime={announcement.dateISO}
+                    className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      announcement.tone === "red"
+                        ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"
+                        : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+                    }`}
+                  >
+                    {announcement.dateLabel}
+                  </time>
                 </div>
-              );
-            })}
+              </article>
+            ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Admin: add new talk form */}
       {isAdmin && adding && (

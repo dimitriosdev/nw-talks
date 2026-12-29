@@ -1,4 +1,4 @@
-import { differenceInMonths, parseISO } from "date-fns";
+import { differenceInMonths, format, parseISO } from "date-fns";
 import type {
   FreshnessLevel,
   PresentationRecord,
@@ -7,7 +7,7 @@ import type {
   Talk,
   TalkWithFreshness,
 } from "@/types";
-import { getTalkRetirementNotice } from "@/lib/talkRetirements";
+import { getTalkUnavailability } from "@/lib/talkRetirements";
 
 /**
  * Classify a talk into one of three freshness tiers based on how many
@@ -43,7 +43,7 @@ export function computeFreshness(
   const speakerMap = new Map(speakers.map((s) => [s.id, s]));
 
   // Split entries into past and future based on reference date
-  const referenceDateStr = referenceDate.toISOString().split("T")[0]; // YYYY-MM-DD
+  const referenceDateStr = format(referenceDate, "yyyy-MM-dd");
   const pastEntries = allEntries.filter(
     (entry) => entry.status === "confirmed" && entry.date < referenceDateStr,
   );
@@ -96,13 +96,11 @@ export function computeFreshness(
       ? differenceInMonths(referenceDate, parseISO(lastDate))
       : null;
 
-    const retirementNotice = getTalkRetirementNotice(talk.id);
-    const freshnessLevel = retirementNotice
-      ? "red"
-      : classifyFreshness(monthsSincePresented);
+    const unavailability = getTalkUnavailability(talk.id, referenceDateStr);
+    const freshnessLevel = classifyFreshness(monthsSincePresented);
 
     // Legacy boolean: true when green
-    const isFresh = freshnessLevel === "green" && retirementNotice === null;
+    const isFresh = freshnessLevel === "green" && unavailability === null;
 
     // Check if this talk is scheduled for a future date
     const nextScheduled = futureScheduleMap.get(talk.id);
@@ -119,9 +117,7 @@ export function computeFreshness(
       isScheduledForFuture,
       nextScheduledDate,
       nextScheduledSpeaker: nextScheduled?.speaker ?? null,
-      isRetired: retirementNotice !== null,
-      retirementEffectiveDate: retirementNotice?.effectiveDate ?? null,
-      retirementNoticeId: retirementNotice?.id ?? null,
+      unavailability,
     };
   });
 }

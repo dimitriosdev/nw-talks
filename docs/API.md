@@ -533,6 +533,14 @@ const unsub = onAuthChange((user) => {
 
 **Location:** `src/lib/freshness.ts`
 
+Talk availability is determined separately from presentation freshness by
+`getTalkUnavailability` in `src/lib/talkRetirements.ts`. Add dated notices to
+`TALK_AVAILABILITY_NOTICES`: use `status: "unavailable"` with an inclusive
+`effectiveDate` and either an exclusive `endDate` or `null` for an indefinite
+restriction. A later `status: "available"` notice reinstates its listed talks
+from its effective date. The gallery uses today's date; scheduling checks the
+date of the entry.
+
 ### `computeFreshness(talks, confirmedEntries, speakers, referenceDate?): TalkWithFreshness[]`
 
 Calculate freshness for all talks
