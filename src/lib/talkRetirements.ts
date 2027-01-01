@@ -14,6 +14,19 @@ export interface TalkAvailabilityNotice {
 
 export const TALK_AVAILABILITY_NOTICES: TalkAvailabilityNotice[] = [
   {
+    id: "retired-public-talk-135-2026-01-01",
+    announcementDate: "2026-01-01",
+    effectiveDate: "2026-01-01",
+    endDate: null,
+    status: "unavailable",
+    talkIds: [135],
+    summary: {
+      el: "Η δημόσια ομιλία Αρ. 135 με τίτλο «Η Ιερότητα της Ζωής και του Αίματος» έχει καταργηθεί και δεν πρέπει πλέον να εκφωνείται.",
+      en: "Public Talk No. 135, “The Sanctity of Life and Blood,” has been retired and must not be presented.",
+    },
+    showTalkIds: false,
+  },
+  {
     id: "no-public-talk-108-january-september-2027",
     announcementDate: "2026-12-01",
     effectiveDate: "2027-01-01",
