@@ -14,9 +14,9 @@ export interface TalkAvailabilityNotice {
 
 export const TALK_AVAILABILITY_NOTICES: TalkAvailabilityNotice[] = [
   {
-    id: "retired-public-talk-135-2026-01-01",
-    announcementDate: "2026-01-01",
-    effectiveDate: "2026-01-01",
+    id: "retired-public-talk-135-2027-01-01",
+    announcementDate: "2027-01-01",
+    effectiveDate: "2027-01-01",
     endDate: null,
     status: "unavailable",
     talkIds: [135],

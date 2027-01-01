@@ -13,8 +13,8 @@ test("talk 108 is unavailable only from January through September 2027", () => {
 });
 
 test("indefinite notices apply from their effective date", () => {
-  assert.equal(getTalkUnavailability(135, "2025-12-31"), null);
-  assert.ok(getTalkUnavailability(135, "2026-01-01"));
+  assert.equal(getTalkUnavailability(135, "2026-12-31"), null);
+  assert.ok(getTalkUnavailability(135, "2027-01-01"));
   assert.ok(getTalkUnavailability(135, "2035-01-01"));
 
   assert.equal(getTalkUnavailability(118, "2026-04-30"), null);
